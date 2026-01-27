@@ -7,6 +7,9 @@ import { promisify } from 'util';
 const execAsync = promisify(exec);
 
 let recordingProcess: ReturnType<typeof spawn> | null = null;
+const MAX_RECORDING_MS = 60000;
+const SILENCE_STOP_SECONDS = '3.0';
+const SILENCE_THRESHOLD = '0.5%';
 
 /**
  * Get the path to sox.exe
@@ -108,6 +111,8 @@ export async function recordAudio(device: string = 'default'): Promise<string> {
         '-r', '16000',      // sample rate
         '-c', '1',          // mono
         audioPath,          // output file
+        // Stop after Xs of silence below threshold
+        'silence', '1', '0.1', SILENCE_THRESHOLD, '0', String(SILENCE_STOP_SECONDS), SILENCE_THRESHOLD
       ]);
 
       // Capture sox output for debugging
@@ -142,10 +147,10 @@ export async function recordAudio(device: string = 'default'): Promise<string> {
         }
       });
 
-      // Auto-stop after 5 minutes
+      // Auto-stop after 60 seconds (safety net)
       setTimeout(() => {
         stopRecording().catch(reject);
-      }, 300000);
+      }, MAX_RECORDING_MS);
 
     } catch (error) {
       console.error('Error starting recording:', error);
